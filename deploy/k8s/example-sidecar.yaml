@@ -1,0 +1,40 @@
+# Illustrative Pod: main bot container + botsidecar. Not a full Helm chart.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bot-with-webhook-sidecar
+spec:
+  containers:
+    - name: main
+      image: example/bot:latest
+      # Connects to nats://127.0.0.1:4222 and subscribes to github.webhook.>
+    - name: botsidecar
+      image: example/botsidecar:latest
+      ports:
+        - name: webhook
+          containerPort: 8080
+      env:
+        - name: HTTP_ADDR
+          value: ":8080"
+        - name: WEBHOOK_PATH
+          value: "/webhook"
+        - name: NATS_HOST
+          value: "127.0.0.1"
+        - name: NATS_PORT
+          value: "4222"
+        - name: WEBHOOK_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: botsidecar-webhook
+              key: secret
+        - name: ALLOWLIST
+          valueFrom:
+            configMapKeyRef:
+              name: botsidecar-allowlist
+              key: repos
+      readinessProbe:
+        httpGet:
+          path: /healthz
+          port: webhook
+        initialDelaySeconds: 2
+        periodSeconds: 5
