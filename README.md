@@ -79,6 +79,28 @@ go test ./... -count=1
 
 See `cmd/botsidecar`, `internal/*`, and `deploy/k8s/example-sidecar.yaml`.
 
+
+## Container image (GHCR)
+
+Published to GitHub Container Registry on version tags (`v*`):
+
+```bash
+# public pull (after package visibility is public)
+docker pull ghcr.io/julianshen/botsidecar:latest
+# or pin a version
+docker pull ghcr.io/julianshen/botsidecar:0.1.0
+```
+
+Run (webhook on `:8080`, NATS on loopback inside the container network namespace):
+
+```bash
+docker run --rm -p 8080:8080   -e WEBHOOK_SECRET='test-secret'   -e ALLOWLIST='acme/widgets'   -e HTTP_ADDR=':8080'   -e NATS_HOST=127.0.0.1   -e NATS_PORT=4222   ghcr.io/julianshen/botsidecar:latest
+```
+
+Image tags: `latest`, semver (`0.1.0`, `0.1`), and `sha-<short>`.
+
+Release workflow: [`.github/workflows/release.yml`](.github/workflows/release.yml) (tag push or `workflow_dispatch`).
+
 ## CI
 
 GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every push and pull request to `main`:
@@ -87,7 +109,7 @@ GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every push and pull
 |-----|--------|
 | **Test** | `go mod verify`, `go vet`, `gofmt`, `go test -race`, coverage profile |
 | **Build** | static binary `dist/botsidecar` (artifact) |
-| **Docker** | multi-stage image build (no push) |
+| **Docker** | multi-stage image build (no push; release workflow pushes to GHCR) |
 
 Locally:
 
