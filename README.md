@@ -1,5 +1,7 @@
 # botsidecar
 
+[![CI](https://github.com/julianshen/botsidecar/actions/workflows/ci.yml/badge.svg)](https://github.com/julianshen/botsidecar/actions/workflows/ci.yml)
+
 Kubernetes **pod sidecar** that is the public GitHub webhook edge for a co-located bot:
 
 1. Receive `POST` webhook deliveries  
@@ -76,3 +78,22 @@ go test ./... -count=1
 ## Layout
 
 See `cmd/botsidecar`, `internal/*`, and `deploy/k8s/example-sidecar.yaml`.
+
+## CI
+
+GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every push and pull request to `main`:
+
+| Job | Checks |
+|-----|--------|
+| **Test** | `go mod verify`, `go vet`, `gofmt`, `go test -race`, coverage profile |
+| **Build** | static binary `dist/botsidecar` (artifact) |
+| **Docker** | multi-stage image build (no push) |
+
+Locally:
+
+```bash
+go test ./... -count=1 -race
+go vet ./...
+gofmt -l .
+CGO_ENABLED=0 go build -o dist/botsidecar ./cmd/botsidecar
+```
