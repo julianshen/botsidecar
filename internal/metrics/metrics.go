@@ -16,8 +16,8 @@ var (
 	PublishErrors          atomic.Uint64
 )
 
-// ObserveHandler records a handler duration. v1 stores last duration only for tests;
-// production can log handler_duration_ms from the returned value.
+// ObserveHandler returns the handler duration in milliseconds for structured logs
+// (handler_duration_ms). Callers are responsible for emitting the metric/log line.
 func ObserveHandler(d time.Duration) int64 {
 	return d.Milliseconds()
 }

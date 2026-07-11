@@ -212,3 +212,41 @@ func TestHandler_MethodNotAllowed(t *testing.T) {
 		t.Fatalf("status=%d", rr.Code)
 	}
 }
+
+func TestHandler_BodyTooLarge_AC_Review(t *testing.T) {
+	// Review gap: MaxBodyBytes enforcement
+	pub := &fakePub{}
+	secret := "secret"
+	h := newHandler(secret, "acme/widgets", pub)
+	// Construct body larger than MaxBodyBytes without allocating full 10MiB+ in test memory twice:
+	// use a custom reader via httptest with MaxBodyBytes+1 zeros.
+	body := make([]byte, MaxBodyBytes+1)
+	req := httptest.NewRequest(http.MethodPost, "/webhook", bytes.NewReader(body))
+	req.Header.Set("X-Hub-Signature-256", sign([]byte(secret), body))
+	req.Header.Set("X-GitHub-Event", "push")
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, req)
+	if rr.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("expected 413, got %d", rr.Code)
+	}
+	if pub.count() != 0 {
+		t.Fatalf("expected 0 publishes, got %d", pub.count())
+	}
+}
+
+func TestHandler_MissingEventHeader_AC_Review(t *testing.T) {
+	pub := &fakePub{}
+	secret := "secret"
+	h := newHandler(secret, "acme/widgets", pub)
+	body := []byte(`{"repository":{"full_name":"acme/widgets"}}`)
+	rr := post(h, body, map[string]string{
+		"X-Hub-Signature-256": sign([]byte(secret), body),
+		"X-GitHub-Delivery":   "d-missing-event",
+	})
+	if rr.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", rr.Code)
+	}
+	if pub.count() != 0 {
+		t.Fatalf("expected 0 publishes")
+	}
+}

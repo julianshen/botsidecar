@@ -50,3 +50,11 @@ func TestParseFile_CommentsAndBlanks_AC33(t *testing.T) {
 		t.Fatal("AC-3.3: expected both repos present")
 	}
 }
+
+func TestParseCSV_InvalidFormat_AC_Review(t *testing.T) {
+	for _, bad := range []string{"nosh slash", "owner/", "/repo", "a/b/c"} {
+		if _, err := ParseCSV(bad); err == nil {
+			t.Fatalf("expected error for %q", bad)
+		}
+	}
+}

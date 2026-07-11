@@ -53,12 +53,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Read at most MaxBodyBytes+1 so we can detect overflow without unbounded memory use.
 	body, err := io.ReadAll(io.LimitReader(r.Body, MaxBodyBytes+1))
 	if err != nil {
 		http.Error(w, "read body", http.StatusBadRequest)
 		return
 	}
-	if len(body) > MaxBodyBytes {
+	if int64(len(body)) > MaxBodyBytes {
 		http.Error(w, "body too large", http.StatusRequestEntityTooLarge)
 		return
 	}
@@ -77,8 +78,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	var rp repoPayload
 	// Payload may be invalid JSON after a valid signature only in adversarial cases;
-	// still treat parse failure as drop-safe 202 without publish (no repo).
-	_ = json.Unmarshal(body, &rp)
+	// treat parse failure as drop-safe 202 without publish (no repo), but log it.
+	if err := json.Unmarshal(body, &rp); err != nil {
+		h.logger().Printf("event=payload_unmarshal_error err=%v delivery=%q", err, delivery)
+	}
 	fullName := ""
 	if rp.Repository != nil {
 		fullName = rp.Repository.FullName

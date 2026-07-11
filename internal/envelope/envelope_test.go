@@ -40,3 +40,15 @@ func TestEnvelope_JSONRoundTrip_AC53(t *testing.T) {
 		t.Fatal("AC-5.3: payload not valid JSON")
 	}
 }
+
+func TestSubject_EmptyAndInvalid_AC_Review(t *testing.T) {
+	// Review gap: subject injection / empty event
+	if _, err := Subject(""); err == nil {
+		t.Fatal("empty event should fail")
+	}
+	for _, bad := range []string{"pull request", "a.b", "x>y", "a\nb"} {
+		if _, err := Subject(bad); err == nil {
+			t.Fatalf("expected reject for %q", bad)
+		}
+	}
+}

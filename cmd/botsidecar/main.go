@@ -74,17 +74,23 @@ func main() {
 		}()
 	}
 
+	httpErr := make(chan error, 1)
 	go func() {
 		logger.Printf("event=http_listen addr=%s path=%s", cfg.HTTPAddr, cfg.WebhookPath)
 		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Fatalf("http: %v", err)
+			httpErr <- err
 		}
 	}()
 
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
-	sig := <-sigCh
-	logger.Printf("event=shutdown signal=%v", sig)
+
+	select {
+	case sig := <-sigCh:
+		logger.Printf("event=shutdown signal=%v", sig)
+	case err := <-httpErr:
+		logger.Printf("event=http_error err=%v", err)
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

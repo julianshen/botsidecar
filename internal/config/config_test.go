@@ -86,3 +86,26 @@ func TestLoad_FromFiles_AC44(t *testing.T) {
 		t.Fatal("AC-4.4: allowlist missing acme/fromfile")
 	}
 }
+
+func TestIsLoopbackHost_IPv6_AC_Review(t *testing.T) {
+	// AC review gap: IPv6 loopback
+	cfg, err := LoadFromEnv(envMap(map[string]string{
+		"WEBHOOK_SECRET": "s",
+		"ALLOWLIST":      "acme/widgets",
+		"NATS_HOST":      "::1",
+	}))
+	if err != nil {
+		t.Fatalf("::1 should be accepted: %v", err)
+	}
+	if cfg.NATSHost != "::1" {
+		t.Fatalf("host=%s", cfg.NATSHost)
+	}
+	_, err = LoadFromEnv(envMap(map[string]string{
+		"WEBHOOK_SECRET": "s",
+		"ALLOWLIST":      "acme/widgets",
+		"NATS_HOST":      "localhost",
+	}))
+	if err != nil {
+		t.Fatalf("localhost should be accepted: %v", err)
+	}
+}
