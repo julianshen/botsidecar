@@ -9,11 +9,11 @@ import (
 
 // Counters are process-wide. Names mirror PRD §6 / structured log fields.
 var (
-	RejectedBadSignature   atomic.Uint64
-	DroppedNotAllowlisted  atomic.Uint64
-	Published              atomic.Uint64
-	AcceptedAllowlisted    atomic.Uint64
-	PublishErrors          atomic.Uint64
+	RejectedBadSignature  atomic.Uint64
+	DroppedNotAllowlisted atomic.Uint64
+	Published             atomic.Uint64
+	AcceptedAllowlisted   atomic.Uint64
+	PublishErrors         atomic.Uint64
 )
 
 // ObserveHandler returns the handler duration in milliseconds for structured logs
